@@ -1,7 +1,9 @@
 import { Award, ArrowRight, RotateCcw, Star, Home } from 'lucide-react';
 import { getStageById } from '../game/stages';
+import type { GameMode } from '../game/types';
 
 interface ResultModalProps {
+  mode: GameMode;
   phase: 'VICTORY' | 'DEFEAT';
   stageId: number;
   score: number;
@@ -19,6 +21,7 @@ interface ResultModalProps {
 }
 
 export function ResultModal({
+  mode,
   phase,
   stageId,
   score,
@@ -37,23 +40,39 @@ export function ResultModal({
   const isVictory = phase === 'VICTORY';
   const stage = getStageById(stageId);
 
+  const subLabel =
+    mode === 'endless'
+      ? '챌린지 · 무한 모드'
+      : mode === 'raid'
+        ? '챌린지 · 보스 레이드'
+        : `스테이지 ${stage.id} · ${stage.name}`;
+
+  const heading =
+    mode === 'endless'
+      ? '무한 도전 종료!'
+      : mode === 'raid'
+        ? isVictory
+          ? '레이드 제패!'
+          : '레이드 실패'
+        : isVictory
+          ? '방어 성공!'
+          : '혈관 돌파됨';
+
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-[#3b2632]/60 p-4 backdrop-blur-[2px]"
       role="dialog"
       aria-modal="true"
-      aria-label={isVictory ? '스테이지 클리어' : '방어 실패'}
+      aria-label={heading}
     >
       <div className="cartoon-panel w-full max-w-md rounded-3xl p-6 text-center">
-        <p className="text-sm font-bold text-[#6e4f60]">
-          스테이지 {stage.id} · {stage.name}
-        </p>
+        <p className="text-sm font-bold text-[#6e4f60]">{subLabel}</p>
         <h2
           className={`font-display mt-1 text-4xl ${
-            isVictory ? 'text-[#059669]' : 'text-[#e11d48]'
+            isVictory ? 'text-[#059669]' : mode === 'endless' ? 'text-[#0284c7]' : 'text-[#e11d48]'
           }`}
         >
-          {isVictory ? '방어 성공!' : '혈관 돌파됨'}
+          {heading}
         </h2>
 
         {isVictory ? (
@@ -72,7 +91,9 @@ export function ResultModal({
           </div>
         ) : (
           <p className="mt-3 text-sm font-medium text-[#6e4f60]">
-            면역세포 배치를 바꾸거나 B세포·NK세포를 보강해 다시 도전해 보세요!
+            {mode === 'endless'
+              ? `${wave}웨이브까지 버텨냈어요! 조합을 다듬어 신기록에 도전해 보세요.`
+              : '수지상세포·T세포·호산구를 조합해 다시 도전해 보세요!'}
           </p>
         )}
 
@@ -103,7 +124,7 @@ export function ResultModal({
           <div>
             <div className="text-xs font-semibold text-[#6e4f60]">도달 웨이브</div>
             <div className="font-display text-xl text-[#0284c7]">
-              {wave} / {totalWaves}
+              {totalWaves > 0 ? `${wave} / ${totalWaves}` : `${wave}웨이브`}
             </div>
           </div>
         </div>
@@ -115,7 +136,7 @@ export function ResultModal({
             className="cartoon-btn flex flex-1 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-white px-4 py-3 text-sm font-bold text-[#3b2632]"
           >
             <Home className="h-4 w-4" />
-            스테이지 목록
+            메인 화면
           </button>
           <button
             type="button"
@@ -125,7 +146,7 @@ export function ResultModal({
             <RotateCcw className="h-4 w-4" />
             다시 도전
           </button>
-          {isVictory && hasNextStage && (
+          {mode === 'stage' && isVictory && hasNextStage && (
             <button
               type="button"
               onClick={onNextStage}

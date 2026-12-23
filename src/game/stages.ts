@@ -189,8 +189,9 @@ export const STAGES: StageConfig[] = [
       {
         bonusAtp: 55,
         groups: [
-          { enemy: 'spore', count: 5, interval: 1.35 },
-          { enemy: 'capsule', count: 3, interval: 1.5, startDelay: 2.5 },
+          { enemy: 'spore', count: 4, interval: 1.35 },
+          { enemy: 'virus', count: 5, interval: 0.65, startDelay: 2.0 },
+          { enemy: 'capsule', count: 3, interval: 1.5, startDelay: 3.0 },
         ],
       },
       {
@@ -308,8 +309,9 @@ export const STAGES: StageConfig[] = [
       {
         bonusAtp: 60,
         groups: [
-          { enemy: 'slime', count: 5, interval: 1.35 },
-          { enemy: 'capsule', count: 5, interval: 1.25, startDelay: 1.0 },
+          { enemy: 'slime', count: 4, interval: 1.35 },
+          { enemy: 'mycoplasma', count: 4, interval: 1.0, startDelay: 1.0 },
+          { enemy: 'capsule', count: 4, interval: 1.25, startDelay: 3.0 },
         ],
       },
       {
@@ -440,8 +442,8 @@ export const STAGES: StageConfig[] = [
       {
         bonusAtp: 75,
         groups: [
-          { enemy: 'coccus', count: 16, interval: 0.4 },
-          { enemy: 'spore', count: 6, interval: 0.98, startDelay: 1.6 },
+          { enemy: 'toxin', count: 6, interval: 0.9 },
+          { enemy: 'fungus', count: 3, interval: 1.8, startDelay: 1.6 },
           { enemy: 'slime', count: 4, interval: 1.3, startDelay: 3.5 },
         ],
       },
@@ -590,9 +592,9 @@ export const STAGES: StageConfig[] = [
       {
         bonusAtp: 90,
         groups: [
-          { enemy: 'slime', count: 7, interval: 0.95 },
-          { enemy: 'capsule', count: 8, interval: 0.88, startDelay: 1.2 },
-          { enemy: 'spore', count: 6, interval: 0.88, startDelay: 3.2 },
+          { enemy: 'amoeba', count: 3, interval: 2.2 },
+          { enemy: 'toxin', count: 7, interval: 0.72, startDelay: 1.4 },
+          { enemy: 'mycoplasma', count: 6, interval: 0.85, startDelay: 3.2 },
         ],
       },
       {

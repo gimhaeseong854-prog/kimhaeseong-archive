@@ -1,7 +1,7 @@
-import type { SaveData, StageRecord } from './types';
+import type { GameMode, SaveData, StageRecord } from './types';
 
 const STORAGE_KEY = 'cell_guardians_save_v1';
-const SAVE_VERSION = 1;
+const SAVE_VERSION = 2;
 
 export function createDefaultStageRecord(): StageRecord {
   return {
@@ -19,6 +19,11 @@ export function createDefaultSaveData(): SaveData {
     totalDefeated: 0,
     muted: false,
     autoWave: false,
+    endlessBestWave: 0,
+    endlessBestScore: 0,
+    raidCleared: false,
+    raidBestScore: 0,
+    raidBestWave: 0,
     stages: {
       1: createDefaultStageRecord(),
       2: createDefaultStageRecord(),
@@ -62,6 +67,11 @@ export function loadSaveData(): SaveData {
       totalDefeated: sanitizeNumber(parsed.totalDefeated),
       muted: Boolean(parsed.muted),
       autoWave: Boolean(parsed.autoWave),
+      endlessBestWave: sanitizeNumber(parsed.endlessBestWave),
+      endlessBestScore: sanitizeNumber(parsed.endlessBestScore),
+      raidCleared: Boolean(parsed.raidCleared),
+      raidBestScore: sanitizeNumber(parsed.raidBestScore),
+      raidBestWave: sanitizeNumber(parsed.raidBestWave),
       stages,
     };
   } catch {
@@ -94,6 +104,7 @@ export function getTotalStars(data: SaveData): number {
 export function recordGameOutcome(
   current: SaveData,
   params: {
+    mode: GameMode;
     stageId: number;
     score: number;
     waveReached: number;
@@ -102,9 +113,39 @@ export function recordGameOutcome(
     stars: number;
   }
 ): { next: SaveData; isNewRecord: boolean } {
+  const isNewOverallBest = params.score > current.highScore;
+
+  if (params.mode === 'endless') {
+    const isNewModeBest =
+      params.waveReached > current.endlessBestWave ||
+      params.score > current.endlessBestScore;
+    const next: SaveData = {
+      ...current,
+      highScore: Math.max(current.highScore, params.score),
+      totalDefeated: current.totalDefeated + Math.max(0, params.defeated),
+      endlessBestWave: Math.max(current.endlessBestWave, params.waveReached),
+      endlessBestScore: Math.max(current.endlessBestScore, params.score),
+    };
+    persistSaveData(next);
+    return { next, isNewRecord: isNewOverallBest || isNewModeBest };
+  }
+
+  if (params.mode === 'raid') {
+    const isNewRaidBest = params.score > current.raidBestScore;
+    const next: SaveData = {
+      ...current,
+      highScore: Math.max(current.highScore, params.score),
+      totalDefeated: current.totalDefeated + Math.max(0, params.defeated),
+      raidCleared: current.raidCleared || params.cleared,
+      raidBestScore: Math.max(current.raidBestScore, params.score),
+      raidBestWave: Math.max(current.raidBestWave, params.waveReached),
+    };
+    persistSaveData(next);
+    return { next, isNewRecord: isNewOverallBest || (isNewRaidBest && params.score > 0) };
+  }
+
   const prevStage = current.stages[params.stageId] ?? createDefaultStageRecord();
   const isNewStageBest = params.score > prevStage.bestScore;
-  const isNewOverallBest = params.score > current.highScore;
 
   const nextStage: StageRecord = {
     cleared: prevStage.cleared || params.cleared,

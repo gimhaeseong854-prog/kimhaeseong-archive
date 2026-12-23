@@ -25,10 +25,10 @@ export function CodexModal({ onClose }: CodexModalProps) {
       onClick={onClose}
     >
       <div
-        className="cartoon-panel flex max-h-[88vh] w-full max-w-4xl flex-col overflow-hidden rounded-3xl"
+        className="cartoon-panel flex max-h-[88vh] w-full max-w-5xl flex-col overflow-hidden rounded-3xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between border-b-2 border-[#3b2632]/15 bg-[#fff4ec] px-6 py-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-[#3b2632]/15 bg-[#fff4ec] px-6 py-4">
           <div className="flex items-center gap-4">
             <h2 className="font-display text-2xl text-[#3b2632]">세포·세균 도감</h2>
             <div className="flex items-center gap-1 rounded-xl border-2 border-[#3b2632] bg-white p-1">
@@ -41,7 +41,7 @@ export function CodexModal({ onClose }: CodexModalProps) {
                     : 'text-[#6e4f60] hover:bg-[#fff3ec]'
                 }`}
               >
-                면역세포 (4)
+                면역세포 ({TOWER_ORDER.length})
               </button>
               <button
                 type="button"
@@ -52,7 +52,7 @@ export function CodexModal({ onClose }: CodexModalProps) {
                     : 'text-[#6e4f60] hover:bg-[#fff3ec]'
                 }`}
               >
-                세균·보스 (10)
+                세균·보스 ({NORMAL_ENEMY_ORDER.length + BOSS_ENEMY_ORDER.length})
               </button>
             </div>
           </div>
@@ -73,6 +73,7 @@ export function CodexModal({ onClose }: CodexModalProps) {
               {TOWER_ORDER.map((type) => {
                 const t = TOWERS[type];
                 const lv1 = t.levels[0];
+                const lv2 = t.levels[1];
                 const lv3 = t.levels[2];
                 return (
                   <div
@@ -102,7 +103,19 @@ export function CodexModal({ onClose }: CodexModalProps) {
                       </div>
                     </div>
 
-                    <div className="mt-3 grid grid-cols-3 gap-2 border-t border-[#3b2632]/10 pt-3 text-center text-xs tabular-nums">
+                    <div className="mt-3 space-y-1 border-t border-[#3b2632]/10 pt-2.5 text-xs">
+                      <div className="text-[#6e4f60]">
+                        <span className="font-bold text-[#3b2632]">Lv.1</span> {lv1.perkLabel}
+                      </div>
+                      <div className="text-[#6e4f60]">
+                        <span className="font-bold text-[#0369a1]">Lv.2</span> {lv2.perkLabel}
+                      </div>
+                      <div className="text-[#6e4f60]">
+                        <span className="font-bold text-[#b45309]">Lv.3</span> {lv3.perkLabel}
+                      </div>
+                    </div>
+
+                    <div className="mt-3 grid grid-cols-3 gap-2 border-t border-[#3b2632]/10 pt-2.5 text-center text-xs tabular-nums">
                       <div>
                         <div className="text-[#6e4f60]">공격력</div>
                         <div className="font-bold text-[#3b2632]">
@@ -123,9 +136,7 @@ export function CodexModal({ onClose }: CodexModalProps) {
                       </div>
                     </div>
 
-                    <p className="mt-2 text-xs text-[#0369a1]">
-                      전략 팁: {t.tip}
-                    </p>
+                    <p className="mt-2 text-xs text-[#0369a1]">전략 팁: {t.tip}</p>
                   </div>
                 );
               })}
@@ -133,7 +144,9 @@ export function CodexModal({ onClose }: CodexModalProps) {
           ) : (
             <div className="space-y-6">
               <div>
-                <h3 className="font-display mb-3 text-lg text-[#3b2632]">일반 세균 (5종)</h3>
+                <h3 className="font-display mb-3 text-lg text-[#3b2632]">
+                  일반·특수 세균 ({NORMAL_ENEMY_ORDER.length}종)
+                </h3>
                 <div className="grid gap-3 md:grid-cols-2">
                   {NORMAL_ENEMY_ORDER.map((type) => {
                     const e = ENEMIES[type];
@@ -151,8 +164,8 @@ export function CodexModal({ onClose }: CodexModalProps) {
                         <div className="min-w-0 flex-1">
                           <div className="flex items-baseline justify-between gap-2">
                             <h4 className="font-display text-lg text-[#3b2632]">{e.name}</h4>
-                            <span className="text-xs font-semibold text-[#6e4f60]">
-                              {e.codexTag} · 보상 {e.reward} ATP
+                            <span className="text-xs font-semibold text-[#6e4f60] tabular-nums">
+                              {e.codexTag} · 방어 {Math.round(e.armor * 100)}% · +{e.reward}
                             </span>
                           </div>
                           <p className="mt-1 text-xs leading-relaxed text-[#3b2632]/90">
@@ -169,7 +182,9 @@ export function CodexModal({ onClose }: CodexModalProps) {
               </div>
 
               <div>
-                <h3 className="font-display mb-3 text-lg text-[#be123c]">스테이지 보스 세균 (5종)</h3>
+                <h3 className="font-display mb-3 text-lg text-[#be123c]">
+                  스테이지 · 레이드 보스 ({BOSS_ENEMY_ORDER.length}종)
+                </h3>
                 <div className="grid gap-3 md:grid-cols-2">
                   {BOSS_ENEMY_ORDER.map((type) => {
                     const e = ENEMIES[type];

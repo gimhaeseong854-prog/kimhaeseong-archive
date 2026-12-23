@@ -1,6 +1,15 @@
 export type GamePhase = 'TITLE' | 'PLAYING' | 'PAUSED' | 'VICTORY' | 'DEFEAT';
 
-export type TowerType = 'neutrophil' | 'macrophage' | 'nk' | 'bcell';
+export type GameMode = 'stage' | 'endless' | 'raid';
+
+export type TowerType =
+  | 'neutrophil'
+  | 'macrophage'
+  | 'nk'
+  | 'bcell'
+  | 'dendritic'
+  | 'tcell'
+  | 'eosinophil';
 
 export type TargetPriority = 'first' | 'last' | 'strong' | 'weak' | 'close';
 
@@ -10,13 +19,19 @@ export type EnemyType =
   | 'capsule'
   | 'slime'
   | 'spore'
+  | 'virus'
+  | 'mycoplasma'
+  | 'fungus'
+  | 'toxin'
+  | 'amoeba'
   | 'boss_staph'
   | 'boss_pneumo'
   | 'boss_tb'
   | 'boss_ecoli'
-  | 'boss_super';
+  | 'boss_super'
+  | 'boss_omega';
 
-export type BossPattern = 'summon' | 'haste' | 'shield' | 'heal' | 'overload';
+export type BossPattern = 'summon' | 'haste' | 'shield' | 'heal' | 'overload' | 'omega';
 
 export interface Point {
   x: number;
@@ -35,9 +50,17 @@ export interface TowerLevelStats {
   vulnAmount?: number; // extra damage multiplier e.g. 0.2 => +20%
   vulnDuration?: number;
   armorPierce?: number; // 0..1
+  armorShred?: number; // reduces target armor temporarily
+  armorShredDuration?: number;
   bossMultiplier?: number;
   critChance?: number;
   multiShot?: number;
+  chainCount?: number; // dendritic lightning jumps
+  stunDuration?: number;
+  dotDps?: number; // burn or poison damage per second
+  dotDuration?: number;
+  auraBuffRadius?: number; // t-cell nearby attack speed buff
+  auraBuffRate?: number; // e.g. 0.25 => +25% fire rate
   perkLabel: string;
 }
 
@@ -65,7 +88,7 @@ export interface EnemyConfig {
   counterTip: string;
   baseHp: number;
   baseSpeed: number; // pixels per second in logical coords
-  armor: number; // flat fractional damage reduction 0..0.5
+  armor: number; // flat fractional damage reduction 0..0.55
   reward: number; // ATP
   scoreValue: number;
   damageToHeart: number;
@@ -73,6 +96,8 @@ export interface EnemyConfig {
   color: string;
   accentColor: string;
   darkColor: string;
+  slowResist?: number; // 0..0.8
+  regenPerSec?: number; // fractional maxHp per second
   bossPattern?: BossPattern;
   patternLabel?: string;
 }
@@ -122,7 +147,7 @@ export interface StageConfig {
   bossType: EnemyType;
   bossName: string;
   theme: StageTheme;
-  controlPoints: Point[]; // smoothed into winding blood vessel path
+  controlPoints: Point[];
   vesselWidth: number;
   slots: Point[];
   props: DecorativeProp[];
@@ -151,6 +176,9 @@ export interface TowerInstance {
   kills: number;
   totalDamage: number;
   blinkTimer: number;
+  buffedByAura: boolean;
+  buffRate: number;
+  spinPhase: number;
 }
 
 export interface EnemyInstance {
@@ -174,17 +202,25 @@ export interface EnemyInstance {
   slowFactor: number; // 0..0.7
   vulnTimer: number;
   vulnFactor: number; // 0..0.6
-  shieldTimer: number; // boss/shield active
+  armorShredTimer: number;
+  armorShredFactor: number; // 0..0.6
+  stunTimer: number;
+  dotTimer: number;
+  dotDps: number;
+  dotKind: 'none' | 'burn' | 'poison' | 'acid';
+  dotSourceTowerId: number;
+  shieldTimer: number;
   hasteActive: boolean;
   abilityTimer: number;
   healFlash: number;
   isMinion?: boolean;
-  laneOffset: number; // slight visual variety inside vessel
+  laneOffset: number;
 }
 
 export interface Projectile {
   id: number;
   kind: TowerType;
+  level: 1 | 2 | 3;
   x: number;
   y: number;
   startX: number;
@@ -195,16 +231,23 @@ export interface Projectile {
   speed: number;
   damage: number;
   armorPierce: number;
+  armorShred: number;
+  armorShredDuration: number;
   bossMultiplier: number;
   splashRadius: number;
   slowAmount: number;
   slowDuration: number;
   vulnAmount: number;
   vulnDuration: number;
+  dotDps: number;
+  dotDuration: number;
+  dotKind: 'none' | 'burn' | 'poison' | 'acid';
   isCrit: boolean;
   sourceTowerId: number;
-  progress: number; // used for arcing mortar bomb
+  progress: number;
   duration: number;
+  spinAngle: number;
+  returning?: boolean;
 }
 
 export interface BeamEffect {
@@ -217,6 +260,8 @@ export interface BeamEffect {
   life: number;
   maxLife: number;
   isCrit: boolean;
+  kind: 'laser' | 'lightning';
+  level: 1 | 2 | 3;
 }
 
 export interface RingEffect {
@@ -229,6 +274,7 @@ export interface RingEffect {
   life: number;
   maxLife: number;
   lineWidth: number;
+  filled?: boolean;
 }
 
 export interface Particle {
@@ -277,6 +323,11 @@ export interface SaveData {
   totalDefeated: number;
   muted: boolean;
   autoWave: boolean;
+  endlessBestWave: number;
+  endlessBestScore: number;
+  raidCleared: boolean;
+  raidBestScore: number;
+  raidBestWave: number;
   stages: Record<number, StageRecord>;
 }
 
@@ -292,7 +343,31 @@ export interface SelectedTowerSnapshot {
   damage: number;
   range: number;
   fireRate: number;
+  buffedByAura: boolean;
+  currentPerk: string;
   nextPerk?: string;
+}
+
+export interface SelectedEnemySnapshot {
+  id: number;
+  type: EnemyType;
+  name: string;
+  isBoss: boolean;
+  codexTag: string;
+  patternLabel?: string;
+  hp: number;
+  maxHp: number;
+  armorPercent: number;
+  speed: number;
+  reward: number;
+  damageToHeart: number;
+  slowed: boolean;
+  vuln: boolean;
+  shieldActive: boolean;
+  hasteActive: boolean;
+  stunned: boolean;
+  armorShredded: boolean;
+  dotKind: 'none' | 'burn' | 'poison' | 'acid';
 }
 
 export interface BossSnapshot {
@@ -305,10 +380,11 @@ export interface BossSnapshot {
 }
 
 export interface HudSnapshot {
+  mode: GameMode;
   phase: GamePhase;
   stageId: number;
   wave: number;
-  totalWaves: number;
+  totalWaves: number; // 0 means endless
   waveActive: boolean;
   waveCountdown: number;
   atp: number;
@@ -321,6 +397,7 @@ export interface HudSnapshot {
   autoWave: boolean;
   placingType: TowerType | null;
   selectedTower: SelectedTowerSnapshot | null;
+  selectedEnemy: SelectedEnemySnapshot | null;
   boss: BossSnapshot | null;
   bossBannerText: string | null;
   bossBannerSeq: number;

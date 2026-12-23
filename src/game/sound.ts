@@ -8,6 +8,9 @@ class SoundEngine {
     macrophage: 0,
     nk: 0,
     bcell: 0,
+    dendritic: 0,
+    tcell: 0,
+    eosinophil: 0,
   };
   private lastHitTime = 0;
   private lastKillTime = 0;
@@ -67,28 +70,46 @@ class SoundEngine {
     osc.stop(now + duration + 0.02);
   }
 
-  playShot(kind: TowerType): void {
+  playShot(kind: TowerType, level: 1 | 2 | 3 = 1): void {
     const ctx = this.ready();
     if (!ctx) return;
     const nowMs = performance.now();
-    const minGap = kind === 'neutrophil' ? 65 : 90;
+    const minGap = kind === 'neutrophil' ? 65 : kind === 'eosinophil' ? 95 : 85;
     if (nowMs - this.lastShotTime[kind] < minGap) return;
     this.lastShotTime[kind] = nowMs;
 
+    const pitchBoost = 1 + (level - 1) * 0.09;
+
     switch (kind) {
       case 'neutrophil':
-        this.tone(540, 290, 0.075, 'triangle', 0.055);
+        this.tone(540 * pitchBoost, 290 * pitchBoost, 0.075, 'triangle', 0.055);
         break;
       case 'macrophage':
-        this.tone(240, 110, 0.14, 'sine', 0.075);
-        this.tone(360, 180, 0.09, 'triangle', 0.035, 0.02);
+        this.tone(240 * pitchBoost, 110, 0.14, 'sine', 0.075);
+        this.tone(360 * pitchBoost, 180, 0.09, 'triangle', 0.035, 0.02);
         break;
       case 'nk':
-        this.tone(880, 320, 0.13, 'sawtooth', 0.042);
-        this.tone(1320, 660, 0.08, 'sine', 0.032);
+        this.tone(880 * pitchBoost, 320, 0.13, 'sawtooth', 0.04);
+        if (level === 3) {
+          this.tone(1480, 740, 0.16, 'sine', 0.04, 0.02);
+        } else {
+          this.tone(1320 * pitchBoost, 660, 0.08, 'sine', 0.03);
+        }
         break;
       case 'bcell':
-        this.tone(680, 960, 0.11, 'sine', 0.045);
+        this.tone(680 * pitchBoost, 960 * pitchBoost, 0.11, 'sine', 0.045);
+        break;
+      case 'dendritic':
+        this.tone(1120 * pitchBoost, 520, 0.09, 'sawtooth', 0.032);
+        this.tone(760 * pitchBoost, 1280, 0.07, 'square', 0.018, 0.02);
+        break;
+      case 'tcell':
+        this.tone(420 * pitchBoost, 660 * pitchBoost, 0.09, 'triangle', 0.045);
+        this.tone(660 * pitchBoost, 340, 0.09, 'sine', 0.03, 0.04);
+        break;
+      case 'eosinophil':
+        this.tone(480 * pitchBoost, 260, 0.08, 'sine', 0.05);
+        this.tone(620 * pitchBoost, 340, 0.07, 'triangle', 0.035, 0.03);
         break;
     }
   }
@@ -137,7 +158,6 @@ class SoundEngine {
   }
 
   playBossWarning(): void {
-    // Playful cartoonish double warning siren
     this.tone(240, 440, 0.24, 'sawtooth', 0.065, 0);
     this.tone(440, 220, 0.24, 'sawtooth', 0.055, 0.24);
     this.tone(240, 480, 0.26, 'sawtooth', 0.07, 0.52);
@@ -165,6 +185,10 @@ class SoundEngine {
 
   playClick(): void {
     this.tone(620, 740, 0.05, 'sine', 0.045);
+  }
+
+  playSelectEnemy(): void {
+    this.tone(480, 640, 0.05, 'triangle', 0.045);
   }
 
   playError(): void {

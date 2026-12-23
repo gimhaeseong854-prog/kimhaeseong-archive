@@ -27,7 +27,6 @@ function drawCuteEyes(
     ctx.moveTo(x - spacing + size * 1.1, y - size * 0.2);
     ctx.lineTo(x + spacing - size * 1.1, y - size * 0.2);
     ctx.stroke();
-    // shine
     ctx.fillStyle = 'rgba(255,255,255,0.45)';
     ctx.fillRect(x - spacing - size * 0.7, y - size * 0.65, size * 0.6, size * 1.1);
     ctx.fillRect(x + spacing - size * 0.4, y - size * 0.65, size * 0.6, size * 1.1);
@@ -50,14 +49,12 @@ function drawCuteEyes(
     return;
   }
 
-  // Left and right pupils
   ctx.fillStyle = INK;
   ctx.beginPath();
   ctx.arc(x - spacing, y, size, 0, Math.PI * 2);
   ctx.arc(x + spacing, y, size, 0, Math.PI * 2);
   ctx.fill();
 
-  // Sparkling highlights
   ctx.fillStyle = '#ffffff';
   ctx.beginPath();
   ctx.arc(x - spacing - size * 0.3, y - size * 0.32, Math.max(1.1, size * 0.38), 0, Math.PI * 2);
@@ -95,8 +92,6 @@ function drawCrown(ctx: CanvasRenderingContext2D, x: number, y: number, w: numbe
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
-
-  // Jewel dots
   ctx.fillStyle = '#f43f5e';
   ctx.beginPath();
   ctx.arc(x, y - h * 0.32, w * 0.08, 0, Math.PI * 2);
@@ -147,6 +142,7 @@ export function drawTowerSprite(
     blink?: boolean;
     scale?: number;
     spawnPop?: number;
+    buffed?: boolean;
   }
 ): void {
   const cfg = TOWERS[type];
@@ -156,7 +152,6 @@ export function drawTowerSprite(
   const baseScale = options?.scale ?? 1;
   const spawnPop = options?.spawnPop ?? 1;
 
-  // Elastic pop when placed + squash-and-stretch on shot
   const popScale = spawnPop < 1 ? 0.4 + Math.sin(spawnPop * Math.PI * 0.72) * 0.75 : 1;
   const sx = baseScale * popScale * (1 + recoil * 0.14);
   const sy = baseScale * popScale * (1 - recoil * 0.12);
@@ -165,14 +160,24 @@ export function drawTowerSprite(
   ctx.save();
   ctx.scale(sx, sy);
 
-  // Drop shadow / pedestal pad
   if (showBase) {
     ctx.fillStyle = 'rgba(59, 38, 50, 0.18)';
     ctx.beginPath();
     ctx.ellipse(0, 14, 24, 10, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Evolution halo ring for Lv.2 and Lv.3
+    // T-Cell aura buff visual halo on buffed allies
+    if (options?.buffed) {
+      ctx.save();
+      ctx.strokeStyle = '#f43f5e';
+      ctx.lineWidth = 2.4;
+      ctx.globalAlpha = 0.6 + Math.sin(time * 6) * 0.25;
+      ctx.beginPath();
+      ctx.ellipse(0, 8, 31, 18, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
     ctx.fillStyle = level === 3 ? '#fef08a' : level === 2 ? cfg.accentColor : '#fffaf7';
     ctx.strokeStyle = INK;
     ctx.lineWidth = 2.6;
@@ -181,10 +186,10 @@ export function drawTowerSprite(
     ctx.fill();
     ctx.stroke();
 
-    if (level === 3) {
-      ctx.strokeStyle = cfg.darkColor;
+    if (level >= 2) {
+      ctx.strokeStyle = level === 3 ? '#f59e0b' : cfg.darkColor;
       ctx.lineWidth = 2;
-      ctx.setLineDash([4, 3]);
+      ctx.setLineDash(level === 3 ? [5, 3] : [3, 4]);
       ctx.beginPath();
       ctx.ellipse(0, 8, 29, 16, 0, 0, Math.PI * 2);
       ctx.stroke();
@@ -194,122 +199,149 @@ export function drawTowerSprite(
 
   ctx.translate(0, bob);
 
-  // Directional nozzle / weapon rotated to target
+  // Rotating weapons / nozzles evolved per level
   ctx.save();
   ctx.rotate(angle);
   const kick = recoil * 5;
   if (type === 'neutrophil') {
     if (level === 3) {
-      // Twin rapid cannon
-      ctx.fillStyle = cfg.darkColor;
+      ctx.fillStyle = '#f59e0b';
       ctx.strokeStyle = INK;
       ctx.lineWidth = 2.4;
       ctx.beginPath();
-      ctx.roundRect(10 - kick, -12, 18, 8, 4);
-      ctx.roundRect(10 - kick, 4, 18, 8, 4);
+      ctx.roundRect(10 - kick, -13, 20, 9, 4);
+      ctx.roundRect(10 - kick, 4, 20, 9, 4);
       ctx.fill();
       ctx.stroke();
     } else {
-      ctx.fillStyle = cfg.darkColor;
+      ctx.fillStyle = level === 2 ? '#0ea5e9' : cfg.darkColor;
       ctx.strokeStyle = INK;
       ctx.lineWidth = 2.5;
       ctx.beginPath();
-      ctx.roundRect(10 - kick, -5.5, 17 + (level - 1) * 3, 11, 5);
+      ctx.roundRect(10 - kick, -5.5, 17 + (level - 1) * 4, 11, 5);
       ctx.fill();
       ctx.stroke();
     }
   } else if (type === 'macrophage') {
-    ctx.fillStyle = cfg.darkColor;
+    ctx.fillStyle = level === 3 ? '#b91c1c' : cfg.darkColor;
     ctx.strokeStyle = INK;
     ctx.lineWidth = 2.6;
     ctx.beginPath();
-    ctx.roundRect(8 - kick, -9, 19, 18, 6);
+    ctx.roundRect(8 - kick, -9.5, 20, 19, 6);
     ctx.fill();
     ctx.stroke();
-    // Enzyme glow lip
-    ctx.fillStyle = '#fde047';
+    ctx.fillStyle = level === 3 ? '#facc15' : level === 2 ? '#bef264' : '#fde047';
     ctx.beginPath();
-    ctx.ellipse(25 - kick, 0, 4.5, 6.5, 0, 0, Math.PI * 2);
+    ctx.ellipse(26 - kick, 0, 4.5, 7, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
   } else if (type === 'nk') {
-    // Sleek crystal sniper emitter
-    ctx.fillStyle = cfg.darkColor;
+    ctx.fillStyle = level === 3 ? '#f59e0b' : cfg.darkColor;
     ctx.strokeStyle = INK;
     ctx.lineWidth = 2.5;
     ctx.beginPath();
-    ctx.moveTo(8 - kick, -7);
-    ctx.lineTo(29 - kick, -3);
-    ctx.lineTo(29 - kick, 3);
-    ctx.lineTo(8 - kick, 7);
+    ctx.moveTo(8 - kick, -8);
+    ctx.lineTo(31 - kick, -3);
+    ctx.lineTo(31 - kick, 3);
+    ctx.lineTo(8 - kick, 8);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
-    ctx.fillStyle = '#fef08a';
+    ctx.fillStyle = level === 3 ? '#ffffff' : '#fef08a';
     ctx.beginPath();
-    ctx.arc(28 - kick, 0, 4.5, 0, Math.PI * 2);
+    ctx.arc(30 - kick, 0, 4.8 + (level - 1) * 0.8, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
   } else if (type === 'bcell') {
-    // Cute Y-antibody wand rotating gently
     ctx.strokeStyle = INK;
     ctx.lineWidth = 5.5;
     ctx.lineCap = 'round';
     ctx.beginPath();
     ctx.moveTo(10 - kick, 0);
-    ctx.lineTo(21 - kick, 0);
-    ctx.lineTo(28 - kick, -7);
-    ctx.moveTo(21 - kick, 0);
-    ctx.lineTo(28 - kick, 7);
+    ctx.lineTo(22 - kick, 0);
+    ctx.lineTo(29 - kick, -8);
+    ctx.moveTo(22 - kick, 0);
+    ctx.lineTo(29 - kick, 8);
     ctx.stroke();
-    ctx.strokeStyle = '#6ee7b7';
-    ctx.lineWidth = 2.6;
+    ctx.strokeStyle = level === 3 ? '#fef08a' : '#6ee7b7';
+    ctx.lineWidth = 2.8;
     ctx.beginPath();
     ctx.moveTo(10 - kick, 0);
-    ctx.lineTo(21 - kick, 0);
-    ctx.lineTo(28 - kick, -7);
-    ctx.moveTo(21 - kick, 0);
-    ctx.lineTo(28 - kick, 7);
+    ctx.lineTo(22 - kick, 0);
+    ctx.lineTo(29 - kick, -8);
+    ctx.moveTo(22 - kick, 0);
+    ctx.lineTo(29 - kick, 8);
+    ctx.stroke();
+  } else if (type === 'dendritic') {
+    // Glowing tesla tip
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 5;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(10 - kick, 0);
+    ctx.lineTo(26 - kick, 0);
+    ctx.stroke();
+    ctx.fillStyle = level === 3 ? '#fde047' : '#67e8f9';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.arc(27 - kick, 0, 5.2 + (level - 1) * 0.9, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  } else if (type === 'tcell') {
+    // Spinning boomerang blade tucked beside arm
+    ctx.save();
+    ctx.translate(22 - kick, 0);
+    ctx.rotate(time * (4 + level * 2));
+    ctx.fillStyle = level === 3 ? '#fde047' : '#fda4af';
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 10, 3.6, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  } else if (type === 'eosinophil') {
+    // Wide pink sprayer nozzle
+    ctx.fillStyle = cfg.darkColor;
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(8 - kick, -5);
+    ctx.lineTo(26 - kick, -11);
+    ctx.lineTo(26 - kick, 11);
+    ctx.lineTo(8 - kick, 5);
+    ctx.closePath();
+    ctx.fill();
     ctx.stroke();
   }
   ctx.restore();
 
-  // Body silhouette per immune cell type
+  // Body silhouettes
   ctx.strokeStyle = INK;
   ctx.lineWidth = 2.8;
   ctx.lineJoin = 'round';
 
   if (type === 'neutrophil') {
-    // Floppy multi-lobed cute blue-white leukocyte
     ctx.fillStyle = cfg.primaryColor;
     ctx.beginPath();
     ctx.arc(0, -4, 19, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
-
-    // Soft belly highlight
     ctx.fillStyle = cfg.accentColor;
     ctx.beginPath();
     ctx.arc(-3, -7, 11.5, 0, Math.PI * 2);
     ctx.fill();
-
-    // Rosy cheeks
     ctx.fillStyle = '#fda4af';
     ctx.beginPath();
     ctx.ellipse(-9, 0, 3.2, 2, 0, 0, Math.PI * 2);
     ctx.ellipse(9, 0, 3.2, 2, 0, 0, Math.PI * 2);
     ctx.fill();
-
     drawCuteEyes(ctx, 0, -4, 6.2, 2.7, blink);
-    // Happy determined smile
     ctx.strokeStyle = INK;
     ctx.lineWidth = 2.1;
-    ctx.lineCap = 'round';
     ctx.beginPath();
     ctx.arc(0, -1, 4.2, 0.15, Math.PI - 0.15);
     ctx.stroke();
-
-    // Cute tiny cap / shield badge at Lv.2+
     if (level >= 2) {
       ctx.fillStyle = level === 3 ? '#facc15' : '#ffffff';
       ctx.strokeStyle = INK;
@@ -320,13 +352,11 @@ export function drawTowerSprite(
       ctx.stroke();
     }
   } else if (type === 'macrophage') {
-    // Chubby wavy orange blob defender
     ctx.fillStyle = cfg.primaryColor;
     ctx.beginPath();
-    const bumps = 8;
     for (let i = 0; i <= 40; i++) {
       const a = (i / 40) * Math.PI * 2;
-      const r = 20 + Math.sin(a * bumps + time * 2.5) * 2.2;
+      const r = 20 + Math.sin(a * 8 + time * 2.5) * 2.2;
       const px = Math.cos(a) * r;
       const py = -4 + Math.sin(a) * r * 0.92;
       if (i === 0) ctx.moveTo(px, py);
@@ -335,34 +365,26 @@ export function drawTowerSprite(
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
-
-    // Inner nucleus glow
     ctx.fillStyle = cfg.accentColor;
     ctx.beginPath();
     ctx.ellipse(-4, -9, 9, 6.5, -0.3, 0, Math.PI * 2);
     ctx.fill();
-
-    // Cheeks
     ctx.fillStyle = '#fb7185';
     ctx.beginPath();
     ctx.ellipse(-10.5, 1, 3.6, 2.2, 0, 0, Math.PI * 2);
     ctx.ellipse(10.5, 1, 3.6, 2.2, 0, 0, Math.PI * 2);
     ctx.fill();
-
     drawCuteEyes(ctx, 0, -4, 7, 2.9, blink);
-    // Big cute 'O' mouth ready to lob enzymes
     ctx.fillStyle = '#9a3412';
     ctx.beginPath();
     ctx.ellipse(0, 3, 4.2, 3.2, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
   } else if (type === 'nk') {
-    // Sharp heroic purple star-cell with visor headband
     ctx.fillStyle = cfg.primaryColor;
     ctx.beginPath();
-    const spikes = 10;
-    for (let i = 0; i < spikes * 2; i++) {
-      const a = (i * Math.PI) / spikes + time * 0.35;
+    for (let i = 0; i < 20; i++) {
+      const a = (i * Math.PI) / 10 + time * 0.35;
       const r = i % 2 === 0 ? 22 : 16;
       const px = Math.cos(a) * r;
       const py = -4 + Math.sin(a) * r;
@@ -372,14 +394,10 @@ export function drawTowerSprite(
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
-
-    // Inner core
     ctx.fillStyle = cfg.accentColor;
     ctx.beginPath();
     ctx.arc(0, -4, 12.5, 0, Math.PI * 2);
     ctx.fill();
-
-    // Heroic headband
     ctx.fillStyle = level === 3 ? '#facc15' : '#f43f5e';
     ctx.strokeStyle = INK;
     ctx.lineWidth = 2;
@@ -387,10 +405,8 @@ export function drawTowerSprite(
     ctx.roundRect(-15, -15, 30, 6.5, 3);
     ctx.fill();
     ctx.stroke();
-
     drawCuteEyes(ctx, 0, -4, 6, 2.6, blink, true);
-  } else {
-    // B-Cell: Friendly mint cell with tiny antibody antennae
+  } else if (type === 'bcell') {
     ctx.strokeStyle = INK;
     ctx.lineWidth = 4;
     ctx.lineCap = 'round';
@@ -407,28 +423,128 @@ export function drawTowerSprite(
     ctx.arc(10, -29, 3.8, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
-
     ctx.fillStyle = cfg.primaryColor;
     ctx.lineWidth = 2.8;
     ctx.beginPath();
     ctx.arc(0, -4, 18.5, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
-
     ctx.fillStyle = cfg.accentColor;
     ctx.beginPath();
     ctx.arc(-3, -8, 10.5, 0, Math.PI * 2);
     ctx.fill();
-
     drawCuteEyes(ctx, 0, -4, 6.2, 2.6, blink);
     ctx.strokeStyle = INK;
     ctx.lineWidth = 2.1;
     ctx.beginPath();
     ctx.arc(0, -1, 4.5, 0.2, Math.PI - 0.2);
     ctx.stroke();
+  } else if (type === 'dendritic') {
+    // Cute starfish-like cyan neural cell with electric tendrils
+    const arms = 6;
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 7;
+    ctx.lineCap = 'round';
+    for (let i = 0; i < arms; i++) {
+      const a = (i * Math.PI * 2) / arms + time * 0.5;
+      const rx = Math.cos(a) * 24;
+      const ry = -4 + Math.sin(a) * 22;
+      ctx.beginPath();
+      ctx.moveTo(0, -4);
+      ctx.lineTo(rx, ry);
+      ctx.stroke();
+    }
+    ctx.strokeStyle = '#67e8f9';
+    ctx.lineWidth = 3.2;
+    for (let i = 0; i < arms; i++) {
+      const a = (i * Math.PI * 2) / arms + time * 0.5;
+      ctx.beginPath();
+      ctx.moveTo(0, -4);
+      ctx.lineTo(Math.cos(a) * 23, -4 + Math.sin(a) * 21);
+      ctx.stroke();
+    }
+    ctx.fillStyle = cfg.primaryColor;
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2.8;
+    ctx.beginPath();
+    ctx.arc(0, -4, 16.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = cfg.accentColor;
+    ctx.beginPath();
+    ctx.arc(-3, -7, 9, 0, Math.PI * 2);
+    ctx.fill();
+    drawCuteEyes(ctx, 0, -4, 5.5, 2.5, blink);
+    // Tiny lightning smile
+    ctx.fillStyle = '#fde047';
+    ctx.beginPath();
+    ctx.arc(0, 2.5, 2.4, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (type === 'tcell') {
+    // Heroic rose commander T-cell with cape collar & aura sparkles
+    ctx.fillStyle = level === 3 ? '#facc15' : '#9f1239';
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.ellipse(0, 7, 20, 9, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = cfg.primaryColor;
+    ctx.lineWidth = 2.8;
+    ctx.beginPath();
+    ctx.arc(0, -5, 18.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = cfg.accentColor;
+    ctx.beginPath();
+    ctx.arc(-3, -9, 10, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Cute 'T' visor mark on forehead
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 2.8;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-5, -16);
+    ctx.lineTo(5, -16);
+    ctx.moveTo(0, -16);
+    ctx.lineTo(0, -11);
+    ctx.stroke();
+
+    drawCuteEyes(ctx, 0, -3, 6.2, 2.6, blink, true);
+  } else {
+    // Eosinophil: bouncy twin-lobed magenta toxic specialist
+    ctx.fillStyle = cfg.primaryColor;
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2.8;
+    ctx.beginPath();
+    ctx.arc(-6, -4, 14.5, 0, Math.PI * 2);
+    ctx.arc(6, -4, 14.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = cfg.primaryColor;
+    ctx.beginPath();
+    ctx.arc(0, -4, 13.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Cute toxic granule freckles
+    ctx.fillStyle = '#fde047';
+    ctx.beginPath();
+    ctx.arc(-11, -10, 3, 0, Math.PI * 2);
+    ctx.arc(10, -11, 2.6, 0, Math.PI * 2);
+    ctx.arc(-10, 2, 2.4, 0, Math.PI * 2);
+    ctx.arc(11, 2, 2.8, 0, Math.PI * 2);
+    ctx.fill();
+
+    drawCuteEyes(ctx, 0, -4, 6.4, 2.6, blink);
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(0, 1, 3.8, 0.2, Math.PI - 0.2);
+    ctx.stroke();
   }
 
-  // Crown for Lv.3 evolved immune cells!
   if (level === 3 && showStars) {
     drawCrown(ctx, 0, -22, 16, 9);
   }
@@ -450,6 +566,10 @@ export function drawEnemySprite(
     vuln?: boolean;
     shield?: boolean;
     haste?: boolean;
+    stunned?: boolean;
+    poisoned?: boolean;
+    burned?: boolean;
+    armorShred?: boolean;
     scale?: number;
     wobblePhase?: number;
   }
@@ -466,7 +586,11 @@ export function drawEnemySprite(
   ctx.save();
   ctx.scale(scale * wobbleX, scale * wobbleY);
 
-  // Soft shadow on vessel floor
+  // Ghostly semi-transparency for mycoplasma
+  if (type === 'mycoplasma') {
+    ctx.globalAlpha = 0.84;
+  }
+
   ctx.fillStyle = 'rgba(59, 38, 50, 0.22)';
   ctx.beginPath();
   ctx.ellipse(0, r * 0.78, r * 0.85, r * 0.34, 0, 0, Math.PI * 2);
@@ -480,14 +604,7 @@ export function drawEnemySprite(
   ctx.lineJoin = 'round';
 
   if (type === 'coccus') {
-    // Round goofy spiked coccus
     ctx.fillStyle = bodyColor;
-    ctx.beginPath();
-    ctx.arc(0, 0, r, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-
-    // Cute bumps
     for (let i = 0; i < 6; i++) {
       const a = (i * Math.PI) / 3 + time * 0.9;
       ctx.beginPath();
@@ -495,68 +612,77 @@ export function drawEnemySprite(
       ctx.fill();
       ctx.stroke();
     }
-    ctx.fillStyle = bodyColor;
     ctx.beginPath();
-    ctx.arc(0, 0, r * 0.92, 0, Math.PI * 2);
+    ctx.arc(0, 0, r * 0.94, 0, Math.PI * 2);
     ctx.fill();
-
     ctx.fillStyle = accentColor;
     ctx.beginPath();
     ctx.arc(-4, -5, r * 0.32, 0, Math.PI * 2);
     ctx.fill();
     drawCuteEyes(ctx, 0, -1, 4.5, 2.2, false, true);
   } else if (type === 'bacillus') {
-    // Speedy rod bacterium with wiggling tail
     ctx.strokeStyle = INK;
     ctx.lineWidth = 3.2;
     ctx.lineCap = 'round';
     ctx.beginPath();
     ctx.moveTo(-r * 1.1, 0);
-    ctx.quadraticCurveTo(
-      -r * 1.7,
-      Math.sin(time * 18 + phase) * 8,
-      -r * 2.1,
-      Math.cos(time * 18 + phase) * 5
-    );
+    ctx.quadraticCurveTo(-r * 1.7, Math.sin(time * 18 + phase) * 8, -r * 2.1, Math.cos(time * 18 + phase) * 5);
     ctx.stroke();
-
     ctx.fillStyle = bodyColor;
     ctx.lineWidth = 2.4;
     ctx.beginPath();
     ctx.roundRect(-r * 1.25, -r * 0.72, r * 2.5, r * 1.44, r * 0.72);
     ctx.fill();
     ctx.stroke();
-
     ctx.fillStyle = accentColor;
     ctx.beginPath();
     ctx.roundRect(-r * 0.8, -r * 0.48, r * 1.1, r * 0.36, 4);
     ctx.fill();
     drawCuteEyes(ctx, r * 0.25, -1, 4, 2.1, false, true);
+  } else if (type === 'virus') {
+    // Tiny spiky coronavirus-like cartoon critter
+    for (let i = 0; i < 8; i++) {
+      const a = (i * Math.PI) / 4 + time * 2.2;
+      const sx = Math.cos(a) * (r + 5);
+      const sy = Math.sin(a) * (r + 5);
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(sx, sy);
+      ctx.stroke();
+      ctx.fillStyle = accentColor;
+      ctx.beginPath();
+      ctx.arc(sx, sy, 2.8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.fillStyle = bodyColor;
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    drawCuteEyes(ctx, 0, -1, 3.8, 2, false, true);
   } else if (type === 'capsule') {
-    // Thick shielded capsule bacterium
     ctx.fillStyle = '#e0e7ff';
-    ctx.strokeStyle = INK;
     ctx.lineWidth = 3;
     ctx.beginPath();
     ctx.arc(0, 0, r + 4, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
-
     ctx.fillStyle = bodyColor;
     ctx.lineWidth = 2.4;
     ctx.beginPath();
     ctx.arc(0, 0, r - 1, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
-
-    // Shield emblem dots
     ctx.fillStyle = accentColor;
     ctx.beginPath();
     ctx.arc(-5, -6, 5, 0, Math.PI * 2);
     ctx.fill();
     drawCuteEyes(ctx, 0, 0, 5.5, 2.5, false, true);
   } else if (type === 'slime') {
-    // Bubbly healing slime microbe
     ctx.fillStyle = bodyColor;
     ctx.beginPath();
     for (let i = 0; i <= 32; i++) {
@@ -570,39 +696,108 @@ export function drawEnemySprite(
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
-
-    // Little plus mark on forehead
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(-2.5, -11, 5, 11);
     ctx.fillRect(-5.5, -8, 11, 5);
     drawCuteEyes(ctx, 0, 3, 5.2, 2.3);
   } else if (type === 'spore') {
-    // Twin-budded pink spore that splits on death
     ctx.fillStyle = bodyColor;
     ctx.beginPath();
     ctx.arc(-6, 2, r * 0.72, 0, Math.PI * 2);
     ctx.arc(6, -2, r * 0.72, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
-
-    // Remove inner seam cleanly
-    ctx.fillStyle = bodyColor;
     ctx.beginPath();
     ctx.arc(0, 0, r * 0.65, 0, Math.PI * 2);
     ctx.fill();
-
     ctx.fillStyle = accentColor;
     ctx.beginPath();
     ctx.arc(-7, -3, 3.8, 0, Math.PI * 2);
     ctx.arc(7, -6, 3.8, 0, Math.PI * 2);
     ctx.fill();
     drawCuteEyes(ctx, 0, 1, 5.5, 2.2, false, false);
-  } else if (type === 'boss_staph') {
-    // Giant grape cluster king with golden crown
-    const lobes = 7;
+  } else if (type === 'mycoplasma') {
+    // Fluid wavy ghost-like microbe
     ctx.fillStyle = bodyColor;
-    for (let i = 0; i < lobes; i++) {
-      const a = (i * Math.PI * 2) / lobes + time * 0.5;
+    ctx.beginPath();
+    ctx.moveTo(0, -r);
+    ctx.quadraticCurveTo(r * 1.2, -r * 0.4, r * 0.85, r * 0.75);
+    ctx.quadraticCurveTo(r * 0.2, r * 1.15, 0, r * 0.7);
+    ctx.quadraticCurveTo(-r * 0.25, r * 1.2, -r * 0.85, r * 0.7);
+    ctx.quadraticCurveTo(-r * 1.2, -r * 0.4, 0, -r);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = accentColor;
+    ctx.beginPath();
+    ctx.arc(-4, -5, 4.5, 0, Math.PI * 2);
+    ctx.fill();
+    drawCuteEyes(ctx, 0, -1, 4.8, 2.3);
+  } else if (type === 'fungus') {
+    // Puffball mushroom-like golden fungus
+    ctx.fillStyle = bodyColor;
+    ctx.beginPath();
+    ctx.arc(0, -2, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    // Cute mushroom cap spots
+    ctx.fillStyle = accentColor;
+    ctx.beginPath();
+    ctx.arc(-9, -8, 5, 0, Math.PI * 2);
+    ctx.arc(9, -6, 4.2, 0, Math.PI * 2);
+    ctx.arc(1, -13, 3.8, 0, Math.PI * 2);
+    ctx.fill();
+    drawCuteEyes(ctx, 0, 3, 6, 2.6);
+  } else if (type === 'toxin') {
+    // Fiery angry red toxin bacterium
+    ctx.fillStyle = bodyColor;
+    ctx.beginPath();
+    for (let i = 0; i < 12; i++) {
+      const a = (i * Math.PI) / 6 + time * (options?.haste ? 3.5 : 1.1);
+      const rad = i % 2 === 0 ? r + 3.5 : r - 2;
+      const px = Math.cos(a) * rad;
+      const py = Math.sin(a) * rad;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = accentColor;
+    ctx.beginPath();
+    ctx.arc(-4, -5, 4.8, 0, Math.PI * 2);
+    ctx.fill();
+    drawCuteEyes(ctx, 0, -1, 5.2, 2.4, false, true);
+  } else if (type === 'amoeba') {
+    // Huge armored sky-blue amoeba with plates
+    ctx.fillStyle = '#e0f2fe';
+    ctx.lineWidth = 3.2;
+    ctx.beginPath();
+    for (let i = 0; i <= 36; i++) {
+      const a = (i / 36) * Math.PI * 2;
+      const rad = r + 3.5 + Math.sin(a * 4 + time * 2.2) * 3;
+      const px = Math.cos(a) * rad;
+      const py = Math.sin(a) * rad;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = bodyColor;
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 0.78, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = accentColor;
+    ctx.beginPath();
+    ctx.arc(-6, -7, 6.5, 0, Math.PI * 2);
+    ctx.fill();
+    drawCuteEyes(ctx, 0, 1, 7.2, 3.1, false, true);
+  } else if (type === 'boss_staph') {
+    for (let i = 0; i < 7; i++) {
+      const a = (i * Math.PI * 2) / 7 + time * 0.5;
+      ctx.fillStyle = bodyColor;
       ctx.beginPath();
       ctx.arc(Math.cos(a) * r * 0.55, Math.sin(a) * r * 0.55, r * 0.45, 0, Math.PI * 2);
       ctx.fill();
@@ -620,14 +815,12 @@ export function drawEnemySprite(
     ctx.stroke();
     drawCrown(ctx, 0, -r * 0.85, 28, 17);
   } else if (type === 'boss_pneumo') {
-    // Twin cyan cool boss wearing sunglasses
     ctx.fillStyle = bodyColor;
     ctx.beginPath();
     ctx.ellipse(-r * 0.38, 0, r * 0.7, r * 0.78, 0, 0, Math.PI * 2);
     ctx.ellipse(r * 0.38, 0, r * 0.7, r * 0.78, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
-    ctx.fillStyle = bodyColor;
     ctx.beginPath();
     ctx.arc(0, 0, r * 0.65, 0, Math.PI * 2);
     ctx.fill();
@@ -636,7 +829,6 @@ export function drawEnemySprite(
     ctx.arc(-10, -11, 7, 0, Math.PI * 2);
     ctx.fill();
     drawCuteEyes(ctx, 0, -2, 10, 4.2, false, false, true);
-    // Cheeky grin
     ctx.strokeStyle = INK;
     ctx.lineWidth = 3;
     ctx.beginPath();
@@ -644,7 +836,6 @@ export function drawEnemySprite(
     ctx.stroke();
     drawCrown(ctx, 0, -r * 0.78, 26, 15);
   } else if (type === 'boss_tb') {
-    // Heavy armored purple shield boss
     ctx.fillStyle = '#ede9fe';
     ctx.lineWidth = 3.5;
     ctx.beginPath();
@@ -658,7 +849,6 @@ export function drawEnemySprite(
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
-
     ctx.fillStyle = bodyColor;
     ctx.beginPath();
     ctx.arc(0, 0, r * 0.85, 0, Math.PI * 2);
@@ -667,18 +857,12 @@ export function drawEnemySprite(
     drawCuteEyes(ctx, 0, -1, 10, 4, false, true);
     drawCrown(ctx, 0, -r * 0.9, 28, 16);
   } else if (type === 'boss_ecoli') {
-    // Giant green toxin king with wiggling flagella
     ctx.strokeStyle = INK;
     ctx.lineWidth = 4;
     for (let i = -1; i <= 1; i++) {
       ctx.beginPath();
       ctx.moveTo(-r * 0.8, i * 10);
-      ctx.quadraticCurveTo(
-        -r * 1.45,
-        i * 12 + Math.sin(time * 10 + i * 2) * 8,
-        -r * 1.85,
-        i * 14
-      );
+      ctx.quadraticCurveTo(-r * 1.45, i * 12 + Math.sin(time * 10 + i * 2) * 8, -r * 1.85, i * 14);
       ctx.stroke();
     }
     ctx.fillStyle = bodyColor;
@@ -694,15 +878,56 @@ export function drawEnemySprite(
     ctx.fill();
     drawCuteEyes(ctx, 4, -2, 9.5, 3.8, false, true);
     drawCrown(ctx, 0, -r * 0.76, 28, 16);
-  } else {
-    // Final boss: Super Resistant Overlord!
-    const spikes = 12;
+  } else if (type === 'boss_super') {
     ctx.fillStyle = '#fecdd3';
     ctx.lineWidth = 3.5;
     ctx.beginPath();
-    for (let i = 0; i < spikes * 2; i++) {
-      const a = (i * Math.PI) / spikes - time * 0.7;
+    for (let i = 0; i < 24; i++) {
+      const a = (i * Math.PI) / 12 - time * 0.7;
       const rad = i % 2 === 0 ? r + 9 : r - 3;
+      const px = Math.cos(a) * rad;
+      const py = Math.sin(a) * rad;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = bodyColor;
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 0.88, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = accentColor;
+    ctx.beginPath();
+    ctx.arc(-10, -12, 8, 0, Math.PI * 2);
+    ctx.fill();
+    drawCuteEyes(ctx, 0, -2, 11, 4.4, false, false, true);
+    ctx.fillStyle = '#7f1d1d';
+    ctx.beginPath();
+    ctx.ellipse(0, 12, 11, 6, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    drawCrown(ctx, 0, -r * 0.88, 34, 20);
+  } else {
+    // Raid Final Boss: Omega Pandemic Core!
+    ctx.save();
+    ctx.rotate(time * 0.8);
+    ctx.strokeStyle = '#facc15';
+    ctx.lineWidth = 4;
+    ctx.setLineDash([12, 7]);
+    ctx.beginPath();
+    ctx.arc(0, 0, r + 13, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+
+    ctx.fillStyle = '#4c1d95';
+    ctx.lineWidth = 3.5;
+    ctx.beginPath();
+    for (let i = 0; i < 16; i++) {
+      const a = (i * Math.PI) / 8 + time * 0.45;
+      const rad = i % 2 === 0 ? r + 8 : r - 4;
       const px = Math.cos(a) * rad;
       const py = Math.sin(a) * rad;
       if (i === 0) ctx.moveTo(px, py);
@@ -714,25 +939,24 @@ export function drawEnemySprite(
 
     ctx.fillStyle = bodyColor;
     ctx.beginPath();
-    ctx.arc(0, 0, r * 0.88, 0, Math.PI * 2);
+    ctx.arc(0, 0, r * 0.86, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
 
-    ctx.fillStyle = accentColor;
+    // Glowing core ring
+    ctx.fillStyle = '#f43f5e';
     ctx.beginPath();
-    ctx.arc(-10, -12, 8, 0, Math.PI * 2);
-    ctx.fill();
-    drawCuteEyes(ctx, 0, -2, 11, 4.4, false, false, true);
-
-    ctx.fillStyle = '#7f1d1d';
-    ctx.beginPath();
-    ctx.ellipse(0, 12, 11, 6, 0, 0, Math.PI * 2);
+    ctx.arc(0, 0, r * 0.38, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
-    drawCrown(ctx, 0, -r * 0.88, 34, 20);
+
+    drawCuteEyes(ctx, 0, -4, 12, 4.6, false, false, true);
+    drawCrown(ctx, 0, -r * 0.9, 38, 22);
   }
 
-  // Slow frost tint ring
+  ctx.globalAlpha = 1;
+
+  // Active status rings
   if (options?.slowed) {
     ctx.strokeStyle = '#10b981';
     ctx.lineWidth = 3;
@@ -743,7 +967,30 @@ export function drawEnemySprite(
     ctx.setLineDash([]);
   }
 
-  // Boss or ability active shield bubble
+  if (options?.armorShred) {
+    ctx.strokeStyle = '#d946ef';
+    ctx.lineWidth = 2.5;
+    ctx.setLineDash([3, 3]);
+    ctx.beginPath();
+    ctx.arc(0, 0, r + 10, -time * 2.5, -time * 2.5 + Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  if (options?.burned) {
+    ctx.fillStyle = '#fb923c';
+    ctx.beginPath();
+    ctx.arc(r * 0.7, -r * 0.7 + Math.sin(time * 16) * 2, 4.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  if (options?.poisoned) {
+    ctx.fillStyle = '#c026d3';
+    ctx.beginPath();
+    ctx.arc(-r * 0.7, -r * 0.7 + Math.cos(time * 14) * 2, 4.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
   if (options?.shield) {
     ctx.fillStyle = 'rgba(139, 92, 246, 0.22)';
     ctx.strokeStyle = '#7c3aed';
@@ -754,7 +1001,19 @@ export function drawEnemySprite(
     ctx.stroke();
   }
 
-  // Vulnerability target arrow above enemy
+  if (options?.stunned) {
+    for (let s = 0; s < 3; s++) {
+      const a = time * 8 + (s * Math.PI * 2) / 3;
+      ctx.fillStyle = '#facc15';
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.arc(Math.cos(a) * (r * 0.7), -r - 8 + Math.sin(a) * 4, 3.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+  }
+
   if (options?.vuln) {
     const vy = -r - (cfg.isBoss ? 29 : 14) + Math.sin(time * 9) * 2.5;
     ctx.fillStyle = '#f43f5e';
